@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAS FY2026 Budget Tracking Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#04132e; --navy2:#0a2348; --ink:#0b1320;
+    --paper:#f6f4ef; --card:#ffffff; --line:#dcd7cc;
+    --accent:#c8a04a; --accent2:#1c6e8c; --teal:#2a8c82;
+    --red:#a8432e; --muted:#6b6458; --slate:#3a4756;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'IBM Plex Sans',sans-serif;background:var(--paper);color:var(--ink);
+    -webkit-font-smoothing:antialiased;line-height:1.45}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+
+  header{background:var(--navy);color:#fff;padding:34px 0 30px;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;right:-80px;top:-60px;width:340px;height:340px;
+    background:radial-gradient(circle at center, rgba(200,160,74,.22), transparent 62%);}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.32em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  header h1{font-family:'Fraunces',serif;font-weight:500;font-size:40px;line-height:1.05;
+    letter-spacing:-.5px;max-width:820px}
+  header p.sub{margin-top:14px;color:#b9c4d4;font-size:15px;max-width:680px}
+  .accent-rule{width:54px;height:3px;background:var(--accent);margin-top:22px}
+  .pacebadge{position:absolute;right:28px;bottom:26px;text-align:right;font-family:'IBM Plex Mono',monospace}
+  .pacebadge .pb-l{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8ea2bd}
+  .pacebadge .pb-v{font-size:30px;color:var(--accent);font-weight:500;margin-top:2px}
+  .pacebadge .pb-n{font-size:11px;color:#b9c4d4;margin-top:2px}
+
+  .controlbar{background:var(--navy2);color:#fff;border-bottom:1px solid rgba(255,255,255,.1);
+    position:sticky;top:0;z-index:20}
+  .controlbar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:22px;padding-top:14px;padding-bottom:14px}
+  .fgroup{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fgroup .glab{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8ea2bd;font-weight:600}
+  .seg{display:flex;gap:5px;flex-wrap:wrap}
+  .chip{font-family:'IBM Plex Mono',monospace;font-size:12px;padding:5px 11px;border:1px solid rgba(255,255,255,.22);
+    background:transparent;color:#cdd8e6;cursor:pointer;border-radius:2px;transition:.13s;user-select:none}
+  .chip:hover{border-color:#fff;color:#fff}
+  .chip.on{background:var(--accent);color:#1c1304;border-color:var(--accent);font-weight:500}
+  .chip.allbtn.on{background:#fff;color:var(--navy);border-color:#fff}
+  .mreset{font-size:11px;color:#8ea2bd;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .mreset:hover{color:#fff}
+  .ctx{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--accent);text-align:right}
+  .ccsel{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--navy);color:#cdd8e6;
+    border:1px solid rgba(255,255,255,.22);border-radius:2px;padding:5px 8px;max-width:250px;cursor:pointer}
+  .ccsel:hover{border-color:#fff;color:#fff} .ccsel:focus{outline:none;border-color:var(--accent)}
+  .cclink{cursor:pointer;border-bottom:1px dotted var(--slate)} .cclink:hover{color:var(--navy);border-bottom-color:var(--navy)}
+
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);margin-top:20px}
+  .kpi{background:var(--card);padding:22px 20px 20px}
+  .kpi .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .kpi .val{font-family:'Fraunces',serif;font-size:27px;font-weight:500;margin-top:8px;color:var(--navy);letter-spacing:-.5px}
+  .kpi .note{font-size:12px;color:var(--slate);margin-top:4px}
+  .kpi .note.good{color:var(--teal)} .kpi .note.warn{color:var(--accent)} .kpi .note.bad{color:var(--red)}
+
+  section{padding:30px 0 6px}
+  .secthead{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+  .secthead .n{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--accent);
+    border:1px solid var(--accent);border-radius:2px;padding:2px 7px}
+  .secthead h2{font-family:'Fraunces',serif;font-weight:500;font-size:23px;color:var(--navy)}
+  .grid{display:grid;gap:20px;min-width:0}
+  .g2{grid-template-columns:1.6fr 1fr}
+  .g2e{grid-template-columns:1fr 1fr}
+  .card{background:var(--card);border:1px solid var(--line);padding:22px 24px 24px;position:relative;min-width:0}
+  .card h3{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:3px}
+  .card .csub{font-size:12px;color:var(--muted);margin-bottom:16px}
+  .chartbox{position:relative;height:320px}
+  .chartbox.tall{height:400px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--slate)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
+  .legend i.dash{width:16px;height:0;border-top:2px dashed var(--red)}
+
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+  .pill{font-family:'IBM Plex Mono',monospace;font-size:12px;padding:6px 13px;border:1px solid var(--line);
+    background:#fff;color:var(--slate);cursor:pointer;border-radius:2px;transition:.15s;user-select:none}
+  .pill:hover{border-color:var(--navy);color:var(--navy)}
+  .pill.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  .barlist{display:flex;flex-direction:column;gap:13px;margin-top:4px}
+  .row{display:grid;grid-template-columns:186px 1fr 128px;align-items:center;gap:12px}
+  .row .nm{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track{height:16px;background:#eee9df;position:relative;overflow:hidden;border-radius:2px}
+  .fill{height:100%;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .pacemark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--red);z-index:3}
+  .row .amt{font-family:'IBM Plex Mono',monospace;font-size:11.5px;text-align:right;color:var(--slate)}
+  .row .amt b{color:var(--navy)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+    padding:9px 10px;border-bottom:2px solid var(--navy);font-weight:600;cursor:pointer;user-select:none}
+  th.r,td.r{text-align:right;font-family:'IBM Plex Mono',monospace}
+  th:hover{color:var(--navy)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--ink)}
+  tr:hover td{background:#faf8f3}
+  td .lbl{font-size:12.5px} td .det{font-size:10.5px;color:var(--muted)}
+  .pct{color:var(--muted);font-size:11px}
+  .empty{padding:24px 10px;color:var(--muted);font-size:13px;text-align:center}
+  .bchip{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;border-radius:2px;white-space:nowrap;
+    background:#eef1f4;color:var(--slate);border:1px solid #e2e6ea}
+  .flag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:2px 8px;border-radius:2px;font-weight:500}
+  .flag.over{background:#f7e7e2;color:var(--red)} .flag.lag{background:#f7efd8;color:#8a6a1c} .flag.ok{background:#e3f0ec;color:#1d6b5f}
+  .miniatt{display:inline-block;width:64px;height:9px;background:#eee9df;border-radius:2px;overflow:hidden;vertical-align:middle;margin-right:7px;position:relative}
+  .miniatt i{display:block;height:100%}
+
+  .takeaway{background:#fbf7ec;border-left:3px solid var(--accent);padding:13px 16px;font-size:13px;color:var(--slate);margin-top:16px}
+  .takeaway b{color:var(--navy)}
+  .tablewrap{overflow-x:auto;max-width:100%}
+  .tbtns{display:flex;gap:6px;margin-bottom:12px}
+
+  footer{margin:40px 0 24px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+  @media(max-width:900px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .g2,.g2e{grid-template-columns:1fr}
+    header h1{font-size:29px} .pacebadge{position:static;text-align:left;margin-top:18px}
+    .row{grid-template-columns:120px 1fr 96px}
+    .controlbar{position:static}
+    .controlbar .wrap{gap:14px}
+    .ctx{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Atlanta Regional Commission &nbsp;&middot;&nbsp; Area Agency on Aging &nbsp;&middot;&nbsp; Division of Aging Services</div>
+    <h1>FY2026 Budget Tracking Dashboard</h1>
+    <p class="sub">Budget versus year-to-date actuals across DAS administration, provider subrecipient budgets, and partner grants. Reporting period: May 2026 (Period 11 of 12).</p>
+    <div class="accent-rule"></div>
+    <div class="pacebadge">
+      <div class="pb-l">Fiscal Year Elapsed</div>
+      <div class="pb-v" id="paceBadge">92%</div>
+      <div class="pb-n">11 of 12 periods &middot; Jul&ndash;May</div>
+    </div>
+  </div>
+</header>
+
+<div class="controlbar">
+  <div class="wrap">
+    <div class="fgroup">
+      <span class="glab">Funding Block</span>
+      <div class="seg" id="blkChips"></div>
+    </div>
+    <div class="fgroup">
+      <span class="glab">Category</span>
+      <div class="seg" id="catChips"></div>
+      <span class="mreset" id="catReset">all categories</span>
+    </div>
+    <div class="fgroup">
+      <span class="glab">Cost Center</span>
+      <select class="ccsel" id="ccSelect"></select>
+    </div>
+    <div class="fgroup">
+      <span class="glab">View by</span>
+      <div class="seg" id="viewChips">
+        <span class="chip on" data-v="cat">Category</span>
+        <span class="chip" data-v="code">Cost Center</span>
+      </div>
+    </div>
+    <div class="ctx" id="ctxLabel"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+</div>
+
+<div class="wrap">
+
+  <section>
+    <div class="secthead"><span class="n">01</span><h2 id="sec01title">Budget versus actual by category</h2></div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Budget vs. YTD Actual</h3>
+        <div class="csub" id="catBarSub">Annual budget and spend booked through May, by program category ($ millions).</div>
+        <div class="chartbox tall"><canvas id="catBar"></canvas></div>
+        <div class="legend"><span><i style="background:var(--navy)"></i>Annual Budget</span><span><i style="background:var(--accent)"></i>YTD Actual</span></div>
+      </div>
+      <div class="card">
+        <h3>Budget Mix</h3>
+        <div class="csub">Share of annual budget by funding block, current filter.</div>
+        <div class="chartbox"><canvas id="mixDonut"></canvas></div>
+        <div class="takeaway" id="mixTake"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="secthead"><span class="n">02</span><h2>Monthly spend pace</h2></div>
+    <div class="card">
+      <h3>DAS Administration &mdash; Monthly Burn vs. Even Pace</h3>
+      <div class="csub">Monthly labor and non-labor spend against a level-pace budget line (annual budget &divide; 12). Monthly detail is available for administration cost centers; responds to the category filter above.</div>
+      <div class="chartbox tall" style="height:360px"><canvas id="burnChart"></canvas></div>
+      <div class="legend">
+        <span><i style="background:var(--accent2)"></i>Labor</span>
+        <span><i style="background:var(--accent)"></i>Non-Labor</span>
+        <span><i class="dash"></i>Even monthly pace</span>
+      </div>
+      <div class="takeaway" id="burnTake"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="secthead"><span class="n">03</span><h2>Attainment versus plan</h2></div>
+    <div class="grid g2e">
+      <div class="card">
+        <h3 id="attTitle">Budget Attainment by Category</h3>
+        <div class="csub">Percent of annual budget spent to date. Red marker = 92% expected pace at Period 11.</div>
+        <div class="barlist" id="attBars"></div>
+      </div>
+      <div class="card">
+        <h3>Watchlist</h3>
+        <div class="csub">Lines running over budget, unbudgeted spend, or materially behind pace.</div>
+        <div class="tablewrap">
+          <table id="watchTable"><thead><tr><th>Line item</th><th class="r">Budget</th><th class="r">YTD</th><th class="r">Attain</th><th>Flag</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="secthead"><span class="n">04</span><h2>Line-item budget detail</h2></div>
+    <div class="card">
+      <h3>Budget, Actual &amp; Straight-Line Projection</h3>
+      <div class="csub">Every budget line in the current filter. Projection = YTD actual &divide; share of year elapsed (level run-rate). Click a column header to sort.</div>
+      <div class="tbtns">
+        <span class="pill on" data-top="25">Top 25</span>
+        <span class="pill" data-top="0">Show all</span>
+      </div>
+      <div class="tablewrap">
+        <table id="lineTable">
+          <thead><tr>
+            <th data-k="label">Line item</th>
+            <th data-k="code">Cost Ctr</th>
+            <th data-k="block">Block</th>
+            <th data-k="cat">Category</th>
+            <th class="r" data-k="budget">Budget</th>
+            <th class="r" data-k="actual">YTD Actual</th>
+            <th class="r" data-k="avail">Available</th>
+            <th class="r" data-k="attain">Attain</th>
+            <th class="r" data-k="proj">Proj. FY-End</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="takeaway" id="lineTake"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Source: FY26 Budget Tracking &mdash; May 2026 (Budget Tracker sheet), DAS Aging Finance. Budget $<span id="fBud"></span> &middot; YTD actual $<span id="fAct"></span> across <span id="fN"></span> budget lines. Prepared for internal budget review. Straight-line projections are planning estimates, not forecasts of record.</span>
+    <span class="mono" id="ts"></span>
+  </footer>
+</div>
+
+<script>
+const D = {"meta":{"title":"DAS FY2026 Budget Tracking","asof":"May 2026","fy":2026,"period":11,"periods_total":12,"months":["Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun"],"blocks":["Administration","Subgrantees","Other Funding"],"n_lines":76,"grand_budget":33987128.67,"grand_actual":26107015.259999998,"Administration":{"budget":8900631.12,"actual":6849582.77},"Subgrantees":{"budget":19793194.55,"actual":15615000.29},"Other Funding":{"budget":5293303.0,"actual":3642432.2}},"lines":[{"block":"Administration","fund":"ADRC - State ADRC","name":"State of Georgia Aging and Disabiliites Resource Center Funding","code":"608BRC","cat":"ADRC","match_req":0.0,"federal":0.0,"state":37000.0,"match":0.0,"budget":37000.0,"texp":0.0,"tlab":36993.20999999999,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":36993.20999999999,"label":"State of Georgia Aging and Disabiliites Resource Center Funding","detail":"ADRC - State ADRC","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[6652.16,7382.12,5495.27,6817.44,6941.38,3704.84,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"Alzheimer's Program, State - Care Consultation","name":"BRI - Care Consultaion Counseling","code":"608BCO","cat":"Alzheimer / Dementia","match_req":0.0,"federal":0.0,"state":134234.02,"match":0.0,"budget":134234.02,"texp":3688.7,"tlab":92830.00999999998,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":96518.70999999998,"label":"BRI - Care Consultaion Counseling","detail":"Alzheimer's Program, State - Care Consultation","exp":[3630.0,0.0,16.27,0.0,0.0,9.04,0.0,0.0,33.39,0.0,0.0,0.0],"lab":[7002.51,8518.92,8466.78,7738.5,8267.66,11300.45,6457.11,8841.4,8969.2,9050.44,8217.04,0.0]},{"block":"Administration","fund":"CBS - HCBS State","name":"Program Development","code":"608AP3","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":840304.0,"match":0.0,"budget":760304.0,"texp":63.72,"tlab":621546.45,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":621610.1699999999,"label":"Program Development","detail":"CBS - HCBS State","exp":[0.0,0.0,40.96,0.0,0.0,22.76,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[50478.55,58061.3,42605.71,51402.99,56615.19,68970.5,44356.7,65180.42,58560.54,62056.52,63258.03,0.0]},{"block":"Administration","fund":"CBS - HCBS State","name":"HCBS Community Based Services - Volunteer (Match to BV1 & Under 55 volunteers go here)","code":"508BV2","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"HCBS Community Based Services - Volunteer (Match to BV1 & Under 55 volunteers go here)","detail":"CBS - HCBS State","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"CBS - HCBS State - ARC Wellness","name":"ARC Wellness - Community Based Services","code":"908DHP","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"ARC Wellness - Community Based Services","detail":"CBS - HCBS State - ARC Wellness","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"CBS - HCBS State","name":"ARC HCBS-CBS  I & A","code":"608BD4","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":1543602.19,"match":0.0,"budget":1173602.19,"texp":1637.7599999999998,"tlab":899434.79,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":901072.55,"label":"ARC HCBS-CBS  I & A","detail":"CBS - HCBS State","exp":[0.0,0.0,535.37,0.0,0.0,297.43,9.81,9.81,705.61,18.84,60.89,0.0],"lab":[73912.01,79294.69,74945.1,83725.02,78440.41,96258.41,64337.31,87622.55,94757.98,84301.77,81839.54,0.0]},{"block":"Administration","fund":"CBS - HCBS State","name":"Material Aid Individual","code":"608BD5","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":27000.0,"match":0.0,"budget":27000.0,"texp":26058.449999999997,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":26058.449999999997,"label":"Material Aid Individual","detail":"CBS - HCBS State","exp":[3279.67,4581.53,7704.83,9814.0,678.42,12.33,-12.33,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"CBS - HCBS State","name":"Home And Community Based Services - CBS Administration","code":"608AB1","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":2520242.0,"match":0.0,"budget":2748059.81,"texp":257251.18000000002,"tlab":1686820.74,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":1944071.92,"label":"Home And Community Based Services - CBS Administration","detail":"CBS - HCBS State","exp":[17996.82,5722.47,16194.56,16716.41,14864.24,22235.01,14798.79,35112.31,87028.23,22123.63,4458.71,0.0],"lab":[98700.4,114606.73,112671.61,122900.59,181820.78,220388.28,137090.9,197878.38,179199.24,167269.33,154294.5,0.0]},{"block":"Administration","fund":"CBS - Dementia Care","name":"Dementia Specialist","code":"608BDS","cat":"Alzheimer / Dementia","match_req":0.0,"federal":0.0,"state":158000.0,"match":0.0,"budget":158000.0,"texp":349.80000000000007,"tlab":116071.17,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":116420.97,"label":"Dementia Specialist","detail":"CBS - Dementia Care","exp":[29.26,117.88,72.38,7.56,39.9,0.0,7.98,7.98,25.09,39.3,2.47,0.0],"lab":[9215.27,11044.52,10428.89,9163.11,10397.59,13410.76,8096.38,10185.03,11600.12,10812.52,11716.98,0.0]},{"block":"Administration","fund":"CBS - HCBS State","name":"Assistive Technology","code":"608BD8","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":8000.0,"texp":7975.629999999999,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":7975.629999999999,"label":"Assistive Technology","detail":"CBS - HCBS State","exp":[1137.41,1003.77,1874.53,1296.69,1581.54,1069.36,12.33,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"SSBG - HCBS - Admin","name":"SSBG Administration","code":"608ASB","cat":"Community-Based / HCBS","match_req":0.12,"federal":502483.46,"state":0.0,"match":68520.52,"budget":603054.0,"texp":1868.97,"tlab":428112.55000000005,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":429981.52,"label":"SSBG Administration","detail":"SSBG - HCBS - Admin","exp":[0.0,0.0,128.4,0.0,0.0,71.34,0.0,0.0,1669.23,0.0,0.0,0.0],"lab":[39616.41,43374.74,40149.32,38411.65,32733.91,45081.37,30628.46,43315.99,41118.14,30397.04,43285.52,0.0]},{"block":"Administration","fund":"OAA Title III A - Administration (from B & C)","name":"Title III B, C1, C2 Administration","code":"608AA1","cat":"OAA Title III","match_req":0.25,"federal":1003536.0,"state":0.0,"match":334512.0,"budget":1346072.0,"texp":779565.8099999999,"tlab":392374.54,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":1171940.3499999999,"label":"Title III B, C1, C2 Administration","detail":"OAA Title III A - Administration (from B & C)","exp":[66286.85,66037.5,76247.89,66050.39,65858.5,66818.73,76283.08,74416.05,73705.48,73744.63,74116.71,0.0],"lab":[64959.38,70627.95,52054.03,61918.61,10897.82,26553.26,11859.35,15152.57,15145.33,27086.61,36119.63,0.0]},{"block":"Administration","fund":"SSBG - MFP","name":"MFP - Social Services Block Grant","code":"608BSM","cat":"Money Follows the Person","match_req":0.0,"federal":10000.0,"state":0.0,"match":0.0,"budget":10000.0,"texp":2244.31,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":2244.31,"label":"MFP - Social Services Block Grant","detail":"SSBG - MFP","exp":[0.0,0.0,0.0,0.0,0.0,0.0,866.64,36.03,936.41,0.0,405.23,0.0],"lab":[502.09,0.0,-502.09,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"MFP - Maximum Indirect Costs Allowed","name":"MFP Indirect Allowed","code":"none","cat":"Money Follows the Person","match_req":0.0,"federal":68604.0,"state":0.0,"match":0.0,"budget":68604.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"MFP Indirect Allowed","detail":"MFP - Maximum Indirect Costs Allowed","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"MFP - MDSQ/Options","name":"MFP Options Counseling -  Local Contact Agency","code":"608BOC","cat":"Money Follows the Person","match_req":0.0,"federal":223674.0,"state":0.0,"match":0.0,"budget":223674.0,"texp":5266.900000000001,"tlab":191979.5,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":197246.4,"label":"MFP Options Counseling -  Local Contact Agency","detail":"MFP - MDSQ/Options","exp":[522.9,457.1,403.9,542.5,450.1,291.9,416.17,999.85,490.83,490.1,201.55,0.0],"lab":[14688.89,16253.19,17474.48,17126.85,18092.77,18807.6,13942.7,19956.45,17802.85,18097.3,19736.42,0.0]},{"block":"Administration","fund":"MFP - Transition","name":"MFP Transition Coordination","code":"608BTC","cat":"Money Follows the Person","match_req":0.0,"federal":452362.0,"state":0.0,"match":0.0,"budget":452362.0,"texp":2396.3,"tlab":372904.05,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":375300.35,"label":"MFP Transition Coordination","detail":"MFP - Transition","exp":[378.0,175.0,78.4,56.0,63.0,95.2,252.3,0.0,306.68,952.57,39.15,0.0],"lab":[28987.42,35225.63,25576.08,34059.77,31239.79,42567.96,26121.98,38725.13,36801.97,34940.52,38657.8,0.0]},{"block":"Administration","fund":"Nursing Home Transition-","name":"Nursing Home Transition","code":"608BNT","cat":"Money Follows the Person","match_req":0.0,"federal":0.0,"state":102000.0,"match":0.0,"budget":102000.0,"texp":102997.70000000001,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":102997.70000000001,"label":"Nursing Home Transition","detail":"Nursing Home Transition-","exp":[4440.44,2288.24,19687.08,4263.95,15852.82,15191.67,16907.4,5207.38,7137.72,8311.56,3709.44,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III A - Administration (from E)","name":"Title III E Administration","code":"908ACA","cat":"OAA Title III","match_req":0.25,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Title III E Administration","detail":"OAA Title III A - Administration (from E)","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III B - Supportive Services","name":"Title III B Program Development","code":"608AP1","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":57223.49,"match":0.0,"budget":57223.49,"texp":0.0,"tlab":35840.39,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":35840.39,"label":"Title III B Program Development","detail":"OAA Title III B - Supportive Services","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[6057.72,6242.1,6545.0,3871.67,5557.34,0.0,0.0,0.0,0.0,0.0,7566.56,0.0]},{"block":"Administration","fund":"OAA Title III B - Supportive Services","name":"Behavioral Health 2021","code":"608AP2","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":75253.0,"texp":13774.800000000001,"tlab":43350.23999999999,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":57125.03999999999,"label":"Behavioral Health 2021","detail":"OAA Title III B - Supportive Services","exp":[0.0,0.0,4539.0,1563.0,1515.6,1515.6,1515.6,1563.0,1563.0,0.0,0.0,0.0],"lab":[3653.96,2505.77,4563.92,3968.81,3920.03,4787.42,3209.63,4066.46,4444.04,4204.35,4025.85,0.0]},{"block":"Administration","fund":"OAA Title III B - Supportive Services","name":"Telephone Reassurance","code":"608AP4","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":112332.0,"match":0.0,"budget":119000.0,"texp":299.11,"tlab":96994.95,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":97294.06,"label":"Telephone Reassurance","detail":"OAA Title III B - Supportive Services","exp":[0.0,0.0,0.0,159.9,0.0,0.0,0.0,0.0,0.0,66.71,72.5,0.0],"lab":[7979.9,9256.68,8490.6,8235.25,8745.96,10086.58,7012.69,7367.2,9940.03,9940.03,9940.03,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"ARC TITLE III Part D Health Promotion And Disease Prevention","code":"608DR1","cat":"Health Promotion / EBP","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"ARC TITLE III Part D Health Promotion And Disease Prevention","detail":"OAA Title III D - Health Promotion","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"Bingocize","code":"608DR2","cat":"Health Promotion / EBP","match_req":0.0,"federal":27928.26,"state":0.0,"match":0.0,"budget":27928.26,"texp":217.25,"tlab":24609.460000000003,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":24826.710000000003,"label":"Bingocize","detail":"OAA Title III D - Health Promotion","exp":[0.0,170.7,46.55,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[5570.33,5394.43,1172.72,0.0,0.0,0.0,0.0,0.0,6828.92,0.0,5643.06,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"CDSME-CDSMP","code":"608DR3","cat":"Health Promotion / EBP","match_req":0.0,"federal":9398.75,"state":0.0,"match":0.0,"budget":9398.75,"texp":122.99000000000001,"tlab":12243.13,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":12366.119999999999,"label":"CDSME-CDSMP","detail":"OAA Title III D - Health Promotion","exp":[0.0,51.03,0.0,0.0,64.68,7.28,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,5394.43,0.0,0.0,0.0,2481.87,2056.44,2310.39,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"CDSME-Diabetes","code":"608DR4","cat":"Health Promotion / EBP","match_req":0.0,"federal":9711.25,"state":0.0,"match":0.0,"budget":9711.25,"texp":345.0,"tlab":12366.48,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":12711.48,"label":"CDSME-Diabetes","detail":"OAA Title III D - Health Promotion","exp":[345.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,5394.43,0.0,0.0,0.0,2146.81,4825.24,0.0,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"Aging Mastery Program","code":"608DR5","cat":"Health Promotion / EBP","match_req":0.0,"federal":5.4,"state":0.0,"match":0.0,"budget":5.4,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Aging Mastery Program","detail":"OAA Title III D - Health Promotion","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"Powerful Tools for Caregivers","code":"608DR6","cat":"Health Promotion / EBP","match_req":0.0,"federal":19432.27,"state":0.0,"match":0.0,"budget":19432.27,"texp":708.3699999999998,"tlab":22873.020000000004,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":23581.390000000003,"label":"Powerful Tools for Caregivers","detail":"OAA Title III D - Health Promotion","exp":[497.73,207.0,0.0,3.64,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,5394.43,3635.38,5394.43,0.0,5238.09,3210.69,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"Falls Prevention-Tai Chi","code":"608DR7","cat":"Health Promotion / EBP","match_req":0.0,"federal":27392.82,"state":0.0,"match":0.0,"budget":27392.82,"texp":1239.94,"tlab":17393.4,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":18633.34,"label":"Falls Prevention-Tai Chi","detail":"OAA Title III D - Health Promotion","exp":[1150.0,38.92,38.22,12.8,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,4124.0,0.0,0.0,4743.46,0.0,3823.38,4702.56,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"Falls Prevention-Matter of Balance","code":"608DR8","cat":"Health Promotion / EBP","match_req":0.0,"federal":27397.65,"state":0.0,"match":0.0,"budget":27397.65,"texp":320.37,"tlab":11681.13,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":12001.5,"label":"Falls Prevention-Matter of Balance","detail":"OAA Title III D - Health Promotion","exp":[0.0,198.01,0.0,53.06,0.0,69.3,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,4202.19,0.0,4084.91,0.0,3394.03,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III D - Health Promotion","name":"CDSME-CPSMP","code":"608DR9","cat":"Health Promotion / EBP","match_req":0.0,"federal":19422.5,"state":0.0,"match":0.0,"budget":19422.5,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"CDSME-CPSMP","detail":"OAA Title III D - Health Promotion","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III E-Family Caregiver Support","name":"Title III E Caregiver Aaa Information & Assistance","code":"608BCR","cat":"OAA Title III","match_req":0.1,"federal":443232.74,"state":88646.56,"match":59097.7,"budget":362976.71,"texp":13695.57,"tlab":270635.18999999994,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":284330.75999999995,"label":"Title III E Caregiver Aaa Information & Assistance","detail":"OAA Title III E-Family Caregiver Support","exp":[0.0,0.0,0.0,586.15,0.0,0.0,0.0,0.0,4224.17,3935.25,4950.0,0.0],"lab":[22125.98,24463.31,20550.31,24993.86,23918.5,32830.01,19286.37,27319.46,24839.38,23313.99,26994.02,0.0]},{"block":"Administration","fund":"OAA Title III E-Family Caregiver Support","name":"Title III E Caregiver - Non Dementia Caregivers","code":"608BCN","cat":"Alzheimer / Dementia","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":28000.0,"texp":0.0,"tlab":33665.69,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":33665.69,"label":"Title III E Caregiver - Non Dementia Caregivers","detail":"OAA Title III E-Family Caregiver Support","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[2787.99,3006.62,2918.06,2736.47,2929.79,4123.95,2268.75,3219.77,3272.0,3193.65,3208.64,0.0]},{"block":"Administration","fund":"OAA Title III E-Family Caregiver Support","name":"Title III E Material Aid Individual","code":"608BD6","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Title III E Material Aid Individual","detail":"OAA Title III E-Family Caregiver Support","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"OAA Title III E-Family Caregiver Support","name":"Title III E Material Aid Assistive Technology","code":"608BD7","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Title III E Material Aid Assistive Technology","detail":"OAA Title III E-Family Caregiver Support","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"Income Tax Checkoff","name":"Income Checkoff (FY'26 All Given To Providers)","code":"608AT1","cat":"Other Programs","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Income Checkoff (FY'26 All Given To Providers)","detail":"Income Tax Checkoff","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Administration","fund":"SSBG - HCBS","name":"SSBG AAA Information & Assistance","code":"608BD3","cat":"Community-Based / HCBS","match_req":0.12,"federal":290860.24,"state":0.0,"match":39662.76,"budget":260523.0,"texp":0.0,"tlab":201774.05000000002,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":201774.05000000002,"label":"SSBG AAA Information & Assistance","detail":"SSBG - HCBS","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"lab":[19948.13,17749.8,15678.84,21162.7,15262.66,25612.38,13308.5,20815.59,19515.91,17948.06,14771.48,0.0]},{"block":"Administration","fund":"SSBG - Special Projects","name":"SSBG - Special Projects Senior Hunger","code":"608ASP","cat":"SSBG","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":5000.0,"texp":5000.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":5000.0,"label":"SSBG - Special Projects Senior Hunger","detail":"SSBG - Special Projects","exp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,2500.0,0.0,0.0,2500.0,0.0],"lab":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"block":"Subgrantees","fund":"ACL NSIP","name":"ACL NSIP","code":"608AU1","cat":"NSIP Nutrition","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":669499.0,"texp":522922.94,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":522922.94,"label":"ACL NSIP","detail":""},{"block":"Subgrantees","fund":"Alzheimer's Program, State","name":"Alzheimer's Program, State","code":"608AA2","cat":"Alzheimer / Dementia","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":673279.0,"texp":503648.98,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":503648.98,"label":"Alzheimer's Program, State","detail":""},{"block":"Subgrantees","fund":"CBS - Alzheimer's","name":"CBS - Alzheimer's","code":"608AC2","cat":"Alzheimer / Dementia","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":76104.0,"texp":63248.26,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":63248.26,"label":"CBS - Alzheimer's","detail":""},{"block":"Subgrantees","fund":"CBS - Case Management","name":"CBS - Case Management","code":"608AC7","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":470519.0,"texp":445269.79000000004,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":445269.79000000004,"label":"CBS - Case Management","detail":""},{"block":"Subgrantees","fund":"CBS - ELAP","name":"CBS - ELAP","code":"608AC4","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":25155.0,"texp":18866.25,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":18866.25,"label":"CBS - ELAP","detail":""},{"block":"Subgrantees","fund":"CBS - HCBS State","name":"(includes home mods)","code":"608AC1","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":4553918.0,"texp":3310982.48,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":3310982.48,"label":"CBS - HCBS State","detail":"(includes home mods)"},{"block":"Subgrantees","fund":"CBS - Respite","name":"CBS - Respite","code":"608AC6","cat":"Community-Based / HCBS","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":798779.0,"texp":550209.27,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":550209.27,"label":"CBS - Respite","detail":""},{"block":"Subgrantees","fund":"CBS-Demential Care Specialist","name":"CBS-Demential Care Specialist","code":"608ADS","cat":"Alzheimer / Dementia","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"CBS-Demential Care Specialist","detail":""},{"block":"Subgrantees","fund":"NSIP - State","name":"NSIP - State","code":"608AU2","cat":"NSIP Nutrition","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":863437.0,"texp":796648.2399999998,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":796648.2399999998,"label":"NSIP - State","detail":""},{"block":"Subgrantees","fund":"NSIP SSBG Supplemental","name":"NSIP SSBG Supplemental","code":"608AU3","cat":"NSIP Nutrition","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":145483.0,"texp":125476.99,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":125476.99,"label":"NSIP SSBG Supplemental","detail":""},{"block":"Subgrantees","fund":"OAA Title III B - Supportive Services","name":"OAA Title III B - Supportive Services","code":"608AS1","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":3046190.5,"texp":2525036.61,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":2525036.61,"label":"OAA Title III B - Supportive Services","detail":""},{"block":"Subgrantees","fund":"OAA Title III C1 - Congregate Meals","name":"OAA Title III C1 - Congregate Meals","code":"608AS6","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":4585821.19,"texp":3786482.5700000003,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":3786482.5700000003,"label":"OAA Title III C1 - Congregate Meals","detail":""},{"block":"Subgrantees","fund":"OAA Title III C2 - Home Delivered Meals","name":"OAA Title III C2 - Home Delivered Meals","code":"608AS7","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":2791992.94,"texp":2399576.4899999998,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":2399576.4899999998,"label":"OAA Title III C2 - Home Delivered Meals","detail":""},{"block":"Subgrantees","fund":"OAA Title III E-Family Caregiver Support","name":"OAA Title III E-Family Caregiver Support","code":"608AS3","cat":"OAA Title III","match_req":0.1,"federal":0.0,"state":0.0,"match":0.0,"budget":809181.89,"texp":464396.95000000007,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":464396.95000000007,"label":"OAA Title III E-Family Caregiver Support","detail":""},{"block":"Subgrantees","fund":"SSBG - HCBS","name":"SSBG - HCBS","code":"608AS2","cat":"Community-Based / HCBS","match_req":0.12,"federal":0.0,"state":0.0,"match":0.0,"budget":248701.03,"texp":102234.47,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":102234.47,"label":"SSBG - HCBS","detail":""},{"block":"Subgrantees","fund":"Income Tax Checkoff","name":"Income Tax Checkoff","code":"608AT1","cat":"Other Programs","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":35134.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Income Tax Checkoff","detail":""},{"block":"Other Funding","fund":"Elderly & Disabled (E & D) Waiver","name":"Department of Community Health","code":"608CA1","cat":"E&D Waiver","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":2632957.0,"texp":283178.86,"tlab":1694524.61,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":1977703.4700000002,"label":"Elderly & Disabled (E & D) Waiver","detail":"Department of Community Health"},{"block":"Other Funding","fund":"MFP Client Reimbursement","name":"Northwest Georgia Regional Commission MFP","code":"608BQ2","cat":"Money Follows the Person","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":241033.18000000002,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":241033.18000000002,"label":"MFP Client Reimbursement","detail":"Northwest Georgia Regional Commission MFP"},{"block":"Other Funding","fund":"ARC Cash (Jan 21-Dec 21)","name":"ARC Cash (Jan 21-Dec 21)","code":"508AQ1","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":100000.0,"texp":12541.54,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":12541.54,"label":"ARC Cash (Jan 21-Dec 21)","detail":""},{"block":"Other Funding","fund":"Atlanta Housing","name":"Atlanta Housing Behavioral Coaching","code":"608BAH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":196820.0,"texp":29265.42,"tlab":127753.50000000001,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":157018.92,"label":"Atlanta Housing","detail":"Atlanta Housing Behavioral Coaching"},{"block":"Other Funding","fund":"5310  Capital (ARC)","name":"Salary & Expense (No match for ARC DHS covers)","code":"608ED1","cat":"FTA 5310 Transit","match_req":0.2,"federal":0.0,"state":0.0,"match":0.0,"budget":162500.0,"texp":0.0,"tlab":66517.29000000001,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":66517.29000000001,"label":"5310  Capital (ARC)","detail":"Salary & Expense (No match for ARC DHS covers)"},{"block":"Other Funding","fund":"5310  Operations  (ARC)","name":"5310  Operations  (ARC)","code":"008ED2","cat":"FTA 5310 Transit","match_req":0.5,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":9.81,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":9.81,"label":"5310  Operations  (ARC)","detail":""},{"block":"Other Funding","fund":"5310  Capital (SUB)","name":"Provider Piece - Never Salary in here","code":"608ED3","cat":"FTA 5310 Transit","match_req":0.2,"federal":0.0,"state":0.0,"match":0.0,"budget":525000.0,"texp":428965.63999999996,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":428965.63999999996,"label":"5310  Capital (SUB)","detail":"Provider Piece - Never Salary in here"},{"block":"Other Funding","fund":"5310  Operations (SUB)","name":"Provider Piece - Never Salary in here","code":"508ED4","cat":"FTA 5310 Transit","match_req":0.2,"federal":0.0,"state":0.0,"match":0.0,"budget":0.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"5310  Operations (SUB)","detail":"Provider Piece - Never Salary in here"},{"block":"Other Funding","fund":"PCHP","name":"PCHP/Anthem","code":"108DAP","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":100000.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"PCHP","detail":"PCHP/Anthem"},{"block":"Other Funding","fund":"Technology Subscriptions (SAMS/Empowerline Pro) [Was: ESP/ DATABASE PROJECT","name":"Replacement for Georgia Svc for Seniors Online Database - Maybe funded by DAS","code":"108BD1","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":57000.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Technology Subscriptions (SAMS/Empowerline Pro) [Was: ESP/ DATABASE PROJECT","detail":"Replacement for Georgia Svc for Seniors Online Database - Maybe funded by DAS"},{"block":"Other Funding","fund":"Kaiser Permanent","name":"Kaiser - Access to Services \"Unite Us\"","code":"508CUS","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":150000.0,"texp":0.0,"tlab":85072.61,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":150089.03,"label":"Kaiser Permanent","detail":"Kaiser - Access to Services \"Unite Us\""},{"block":"Other Funding","fund":"Kaiser Permanent","name":"Kaiser - Access to Services \"Unite Us\"","code":"608CUS","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":228000.0,"texp":0.0,"tlab":84677.15999999999,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":84677.15999999999,"label":"Kaiser Permanent","detail":"Kaiser - Access to Services \"Unite Us\""},{"block":"Other Funding","fund":"Campbellstone","name":"Campbellstone Behavioral Health (Sandy Springs & Buckhead)","code":"508EBH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":75000.0,"texp":6058.91,"tlab":36324.13,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":75000.0,"label":"Campbellstone","detail":"Campbellstone Behavioral Health (Sandy Springs & Buckhead)"},{"block":"Other Funding","fund":"Campbellstone","name":"Campbellstone Behavioral Health (Sandy Springs & Buckhead)","code":"608EBH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":150000.0,"texp":3093.38,"tlab":18659.9,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":21753.280000000002,"label":"Campbellstone","detail":"Campbellstone Behavioral Health (Sandy Springs & Buckhead)"},{"block":"Other Funding","fund":"ACL Falls Prevention","name":"Falls Prevention (4yr Grant)","code":"308AFP","cat":"Health Promotion / EBP","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":549327.0,"texp":27089.769999999997,"tlab":100262.24000000002,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":318098.65,"label":"ACL Falls Prevention","detail":"Falls Prevention (4yr Grant)"},{"block":"Other Funding","fund":"Mercy Housing","name":"Mercy Behavorial Health","code":"608DMH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":80000.0,"texp":7529.94,"tlab":58196.65999999999,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":65726.59999999999,"label":"Mercy Housing","detail":"Mercy Behavorial Health"},{"block":"Other Funding","fund":"Veterans Directed Care","name":"Southern Mississippi Planning & Development District (SMPDD)","code":"608DVC","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":93200.0,"texp":107.75,"tlab":6676.46,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":6784.21,"label":"Veterans Directed Care","detail":"Southern Mississippi Planning & Development District (SMPDD)"},{"block":"Other Funding","fund":"ARCHI","name":"Atlanta Regional Collaborative For Health Improvement","code":"508CFH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":29999.0,"texp":0.0,"tlab":12194.859999999999,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":12194.859999999999,"label":"ARCHI","detail":"Atlanta Regional Collaborative For Health Improvement"},{"block":"Other Funding","fund":"Farmers Market","name":"DPH GA WIC Farmers Market Collaboration","code":"608EFM","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":41000.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"Farmers Market","detail":"DPH GA WIC Farmers Market Collaboration"},{"block":"Other Funding","fund":"GA Healthy Policy","name":"As of 2-16-26 Kristie still working on contract","code":"508EGH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":5000.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"GA Healthy Policy","detail":"As of 2-16-26 Kristie still working on contract"},{"block":"Other Funding","fund":"Pamphalon","name":"Pamphalon","code":"508EPH","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":20000.0,"texp":12263.279999999999,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":13455.55,"label":"Pamphalon","detail":""},{"block":"Other Funding","fund":"Christian City (EBP)","name":"Christian City","code":"508ECC","cat":"Health Promotion / EBP","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":95000.0,"texp":10863.01,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":10863.01,"label":"Christian City (EBP)","detail":"Christian City"},{"block":"Other Funding","fund":"ARCHI 2.0","name":"Health Hub Pilot (GBA approved 2/24/26)","code":"608EHP","cat":"Grants & Partnerships","match_req":0.0,"federal":0.0,"state":0.0,"match":0.0,"budget":2500.0,"texp":0.0,"tlab":0.0,"subg":0.0,"contracts":0.0,"nonlab":0.0,"actual":0.0,"label":"ARCHI 2.0","detail":"Health Hub Pilot (GBA approved 2/24/26)"}],"burn":{"exp":[99694.08,81049.15,127608.34,101126.05,100968.8,107706.95,111057.77,119852.41,177825.84,109682.59,90516.65,0.0],"lab":[462839.1,518402.93,458314.44,507829.91,505300.01,633806.77,393669.39,559840.33,537252.85,511260.75,533977.66,0.0]}};
+const PAL = ['#04132e','#1c6e8c','#c8a04a','#2a8c82','#a8432e','#5a6b7d','#8a7b53','#3f5e74','#7a9aab','#b08a8a','#4a7c59','#9c8f6f'];
+const PACE = D.meta.period / D.meta.periods_total;      // 0.9167
+const fmtM = v => '$'+(v/1e6).toFixed(2)+'M';
+const fmtShort = v => Math.abs(v)>=1e6 ? '$'+(v/1e6).toFixed(2)+'M' : '$'+Math.round(v/1e3)+'K';
+const fmt0 = v => (v<0?'-$':'$')+Math.round(Math.abs(v)).toLocaleString();
+const pct0 = v => Math.round(v*100)+'%';
+const pct1 = v => (v*100).toFixed(1)+'%';
+const MON = D.meta.months;
+
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#3a4756';
+
+/* category order + color by total budget (stable) */
+const catBudget = {};
+D.lines.forEach(r=>catBudget[r.cat]=(catBudget[r.cat]||0)+r.budget);
+const CAT_ORDER = Object.keys(catBudget).sort((a,b)=>catBudget[b]-catBudget[a]);
+const catColor = c => PAL[CAT_ORDER.indexOf(c)%PAL.length];
+const BLK = D.meta.blocks;
+const blkColor = {'Administration':'#04132e','Subgrantees':'#1c6e8c','Other Funding':'#c8a04a'};
+
+let selBlk = new Set(BLK);
+let selCat = new Set();
+let selCC = '';           // '' = all cost centers
+let viewDim = 'cat';      // 'cat' | 'code' : grouping dimension for charts
+let tableTop = 25;
+let sortK = 'budget', sortDir = -1;
+
+/* cost-center lookup (code -> representative label, block) */
+const CC = {};
+D.lines.forEach(r=>{ if(r.code && r.code!=='none'){ const o=CC[r.code]||(CC[r.code]={label:r.label,block:r.block,b:0}); if(r.budget>o.b){o.b=r.budget;o.label=r.label;o.block=r.block;} } });
+const CC_CODES = Object.keys(CC).sort((a,b)=>CC[b].b-CC[a].b);
+const ccShort = c => { const l=CC[c]?CC[c].label:''; return c+' · '+(l.length>34?l.slice(0,33)+'…':l); };
+
+/* ---- chips ---- */
+const blkChips = document.getElementById('blkChips');
+blkChips.innerHTML = `<span class="chip allbtn on" data-b="ALL">All</span>` +
+  BLK.map(b=>`<span class="chip" data-b="${b}">${b}</span>`).join('');
+const catChips = document.getElementById('catChips');
+catChips.innerHTML = CAT_ORDER.map(c=>`<span class="chip" data-c="${c}">${c}</span>`).join('');
+
+function syncBlk(){
+  const all = selBlk.size===BLK.length;
+  document.querySelectorAll('#blkChips .chip').forEach(c=>{
+    if(c.dataset.b==='ALL') c.classList.toggle('on', all);
+    else c.classList.toggle('on', !all && selBlk.has(c.dataset.b));
+  });
+}
+function syncCat(){
+  document.querySelectorAll('#catChips .chip').forEach(c=>
+    c.classList.toggle('on', selCat.has(c.dataset.c)));
+}
+blkChips.addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return;
+  if(c.dataset.b==='ALL'){ selBlk=new Set(BLK); }
+  else{
+    const b=c.dataset.b;
+    if(selBlk.size===BLK.length){ selBlk=new Set([b]); }
+    else if(selBlk.has(b)){ selBlk.delete(b); if(selBlk.size===0) selBlk=new Set(BLK); }
+    else selBlk.add(b);
+  }
+  syncBlk(); render();
+});
+catChips.addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return;
+  const k=c.dataset.c;
+  if(selCat.has(k)) selCat.delete(k); else selCat.add(k);
+  syncCat(); render();
+});
+document.getElementById('catReset').onclick=()=>{ selCat.clear(); syncCat(); render(); };
+
+/* cost-center dropdown */
+const ccSelect = document.getElementById('ccSelect');
+ccSelect.innerHTML = `<option value="">All cost centers (${CC_CODES.length})</option>` +
+  CC_CODES.map(c=>`<option value="${c}">${ccShort(c)}</option>`).join('');
+ccSelect.onchange = ()=>{ selCC = ccSelect.value; render(); };
+
+/* view-by toggle */
+document.querySelectorAll('#viewChips .chip').forEach(ch=>{
+  ch.onclick=()=>{ document.querySelectorAll('#viewChips .chip').forEach(x=>x.classList.remove('on'));
+    ch.classList.add('on'); viewDim=ch.dataset.v; render(); };
+});
+
+const inFilter = r => selBlk.has(r.block) && (selCat.size===0 || selCat.has(r.cat)) && (selCC==='' || r.code===selCC);
+function ctxText(){
+  const b = selBlk.size===BLK.length ? 'All funding' : [...selBlk].join(', ');
+  const c = selCat.size===0 ? 'all categories' : [...selCat].join(' / ');
+  const cc = selCC ? '  ·  '+selCC : '';
+  return b+'  ·  '+c+cc;
+}
+/* aggregate filtered rows by the active dimension */
+function groupAgg(rows, dim){
+  const m={};
+  rows.forEach(r=>{
+    const k = dim==='code' ? (r.code && r.code!=='none' ? r.code : '(no code)') : r.cat;
+    const o = m[k] || (m[k]={key:k,label:(dim==='cat'?k:k),b:0,a:0,_lb:-1});
+    o.b+=r.budget; o.a+=r.actual;
+    if(dim==='code' && r.budget>o._lb){ o._lb=r.budget; o.label=r.label; }
+  });
+  return Object.values(m).sort((x,y)=>y.b-x.b);
+}
+
+/* ---- charts ---- */
+let catBar, mixDonut, burnChart;
+catBar = new Chart(document.getElementById('catBar'),{type:'bar',
+  data:{labels:[],datasets:[
+    {label:'Budget',data:[],backgroundColor:'#04132e',borderRadius:2,barPercentage:.82,categoryPercentage:.72},
+    {label:'YTD Actual',data:[],backgroundColor:'#c8a04a',borderRadius:2,barPercentage:.82,categoryPercentage:.72}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},
+    tooltip:{callbacks:{
+      title:items=>{ const g=catBar.$groups&&catBar.$groups[items[0].dataIndex]; return g?(viewDim==='code'?g.label:g.key):items[0].label; },
+      label:c=>c.dataset.label+': '+fmtM(c.raw*1e6)}}},
+    scales:{x:{ticks:{callback:v=>'$'+v+'M'},grid:{color:'#ece8df'}},y:{grid:{display:false}}}}});
+
+mixDonut = new Chart(document.getElementById('mixDonut'),{type:'doughnut',
+  data:{labels:[],datasets:[{data:[],backgroundColor:[],borderColor:'#fff',borderWidth:2}]},
+  options:{cutout:'60%',plugins:{legend:{position:'right',labels:{boxWidth:10,padding:8,font:{size:11}}},
+    tooltip:{callbacks:{label:c=>{const t=c.dataset.data.reduce((s,v)=>s+v,0);return c.label+': '+fmtM(c.raw)+' ('+pct0(c.raw/t)+')';}}}}}});
+
+burnChart = new Chart(document.getElementById('burnChart'),{type:'bar',
+  data:{labels:[],datasets:[
+    {label:'Labor',data:[],backgroundColor:'#1c6e8c',stack:'s',order:2},
+    {label:'Non-Labor',data:[],backgroundColor:'#c8a04a',stack:'s',order:2},
+    {type:'line',label:'Even monthly pace',data:[],borderColor:'#a8432e',borderDash:[6,4],borderWidth:2,
+      pointRadius:0,fill:false,order:1}]},
+  options:{plugins:{legend:{display:false},
+    tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt0(c.raw*1e6)}}},
+    scales:{x:{stacked:true,grid:{display:false}},
+      y:{stacked:true,ticks:{callback:v=>'$'+v+'M'},grid:{color:'#ece8df'},title:{display:true,text:'$ millions / month'}}}}});
+
+/* ---- render ---- */
+function render(){
+  document.getElementById('ctxLabel').textContent = ctxText();
+  document.getElementById('paceBadge').textContent = pct0(PACE);
+  const rows = D.lines.filter(inFilter);
+  const budget = rows.reduce((s,r)=>s+r.budget,0);
+  const actual = rows.reduce((s,r)=>s+r.actual,0);
+  const avail = budget-actual;
+  const attain = budget? actual/budget : 0;
+  const proj = actual/PACE;
+  const projVar = proj-budget;
+
+  /* KPIs */
+  const paceGap = attain-PACE;
+  let attNote, attCls;
+  if(attain>1.001){ attNote='over budget'; attCls='bad'; }
+  else if(paceGap < -0.05){ attNote=Math.round(-paceGap*100)+'pp under 92% pace'; attCls='warn'; }
+  else { attNote='on pace (vs 92%)'; attCls='good'; }
+  const projNote = projVar>0 ? fmt0(projVar)+' over budget' : fmt0(-projVar)+' under budget';
+  const projCls = projVar>0 ? 'bad' : 'good';
+  const kpi=[
+    {l:'Total Budget',v:fmtM(budget),n:ctxText().split('  ·')[0]},
+    {l:'YTD Actual',v:fmtM(actual),n:'booked through May'},
+    {l:'Budget Attainment',v:pct1(attain),n:attNote,c:attCls},
+    {l:'Available Balance',v:fmtM(avail),n:'unspent to date'},
+    {l:'Proj. FY-End',v:fmtM(proj),n:projNote,c:projCls},
+  ];
+  document.getElementById('kpis').innerHTML = kpi.map(k=>
+    `<div class="kpi"><div class="label">${k.l}</div><div class="val">${k.v}</div><div class="note ${k.c||''}">${k.n}</div></div>`).join('');
+
+  /* grouping by active dimension (category or cost center) */
+  const groups = groupAgg(rows, viewDim);
+  const gTop = groups.slice(0,10);
+  catBar.$groups = gTop;
+  catBar.data.labels = gTop.map(g=>g.key);
+  catBar.data.datasets[0].data = gTop.map(g=>g.b/1e6);
+  catBar.data.datasets[1].data = gTop.map(g=>g.a/1e6);
+  catBar.update();
+  const dimWord = viewDim==='code' ? 'cost center' : 'category';
+  document.getElementById('sec01title').textContent = 'Budget versus actual by '+dimWord;
+  document.getElementById('catBarSub').textContent = viewDim==='code'
+    ? 'Annual budget and spend booked through May, by cost center code — hover a bar for the name ($ millions).'
+    : 'Annual budget and spend booked through May, by program category ($ millions).';
+  document.getElementById('attTitle').textContent = 'Budget Attainment by '+(viewDim==='code'?'Cost Center':'Category');
+
+  /* mix donut by block */
+  const bm={}; rows.forEach(r=>bm[r.block]=(bm[r.block]||0)+r.budget);
+  const be=BLK.filter(b=>bm[b]).map(b=>[b,bm[b]]);
+  mixDonut.data.labels=be.map(x=>x[0]);
+  mixDonut.data.datasets[0].data=be.map(x=>x[1]);
+  mixDonut.data.datasets[0].backgroundColor=be.map(x=>blkColor[x[0]]);
+  mixDonut.update();
+  const topBlk = be.slice().sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('mixTake').innerHTML = topBlk
+    ? `<b>${topBlk[0]}</b> carries ${pct0(topBlk[1]/budget)} of the filtered budget (${fmtM(topBlk[1])}). Subrecipient provider budgets dominate the DAS portfolio, with administration and partner grants the balance.`
+    : 'No budget in the current filter.';
+
+  /* burn (admin only, respects category + cost-center filter) */
+  const adm = D.lines.filter(r=>r.block==='Administration' && (selCat.size===0||selCat.has(r.cat)) && (selCC===''||r.code===selCC));
+  const em=Array(12).fill(0), lm=Array(12).fill(0);
+  adm.forEach(r=>{ for(let m=0;m<12;m++){ em[m]+=r.exp[m]; lm[m]+=r.lab[m]; } });
+  const admBud = adm.reduce((s,r)=>s+r.budget,0);
+  const nP = D.meta.period;
+  const paceLine = admBud/12/1e6;
+  burnChart.data.labels = MON.slice(0,nP);
+  burnChart.data.datasets[0].data = lm.slice(0,nP).map(v=>v/1e6);
+  burnChart.data.datasets[1].data = em.slice(0,nP).map(v=>v/1e6);
+  burnChart.data.datasets[2].data = MON.slice(0,nP).map(()=>paceLine);
+  burnChart.update();
+  const admAct = adm.reduce((s,r)=>s+r.actual,0);
+  const admAttain = admBud? admAct/admBud : 0;
+  const monAvg = admAct/nP;
+  document.getElementById('burnTake').innerHTML =
+    `Administration has spent <b>${fmtM(admAct)}</b> of its <b>${fmtM(admBud)}</b> budget (${pct1(admAttain)}) over 11 months &mdash; averaging ${fmt0(monAvg)}/month against an even pace of ${fmt0(admBud/12)}. `+
+    (admAttain < PACE-0.03 ? `Running <b>below level pace</b>, consistent with the one remaining period (June) and back-loaded year-end labor.` : `Tracking at or above level pace.`);
+
+  /* attainment bars by active dimension */
+  const abAll = groups.map(g=>({disp: viewDim==='code' ? (g.key+' · '+g.label) : g.key,
+    att:g.b?g.a/g.b:0, b:g.b, a:g.a}));
+  const ab = viewDim==='code' ? abAll.slice(0,20) : abAll;
+  const scale = 120; // % axis max
+  document.getElementById('attBars').innerHTML = ab.length ? ab.map(x=>{
+    const attp = Math.min(x.att*100, scale);
+    const over = x.att>1.001, lag = x.att < PACE-0.15;
+    const col = over? 'var(--red)' : lag? 'var(--accent)' : 'var(--teal)';
+    return `<div class="row"><div class="nm" title="${x.disp}">${x.disp}</div>
+      <div class="track"><div class="fill" style="width:0;background:${col}" data-w="${(attp/scale*100).toFixed(1)}"></div>
+        <div class="pacemark" style="left:${(PACE*100/scale*100).toFixed(1)}%"></div></div>
+      <div class="amt"><b>${pct0(x.att)}</b> &middot; ${fmtShort(x.a)}/${fmtShort(x.b)}</div></div>`;
+  }).join('') : '<div class="empty">Nothing in this filter.</div>';
+  setTimeout(()=>document.querySelectorAll('#attBars .fill').forEach(f=>f.style.width=f.dataset.w+'%'),60);
+
+  /* watchlist */
+  const flagged = rows.map(r=>{
+    const att = r.budget? r.actual/r.budget : (r.actual>0?Infinity:0);
+    let flag=null, sev=0;
+    if(r.actual > r.budget+1){ flag = r.budget<1 ? 'over':'over'; sev = (r.actual-r.budget); }
+    else if(r.budget>=100000 && att < PACE-0.20){ flag='lag'; sev = (r.budget - r.actual/PACE); }
+    return {r,att,flag,sev};
+  }).filter(x=>x.flag).sort((a,b)=>b.sev-a.sev).slice(0,12);
+  document.querySelector('#watchTable tbody').innerHTML = flagged.length ? flagged.map(x=>{
+    const attTxt = isFinite(x.att)? pct0(x.att) : 'no bud';
+    const fl = x.flag==='over'? '<span class="flag over">OVER</span>' : '<span class="flag lag">BEHIND</span>';
+    return `<tr><td><div class="lbl">${x.r.label}</div><div class="det">${x.r.block}${x.r.code?' &middot; '+x.r.code:''}</div></td>
+      <td class="r">${fmtShort(x.r.budget)}</td><td class="r">${fmtShort(x.r.actual)}</td>
+      <td class="r">${attTxt}</td><td>${fl}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">No flags &mdash; all lines within budget and near pace.</td></tr>';
+
+  renderTable(rows, budget);
+
+  document.getElementById('fBud').textContent = Math.round(budget).toLocaleString();
+  document.getElementById('fAct').textContent = Math.round(actual).toLocaleString();
+  document.getElementById('fN').textContent = rows.length;
+}
+
+function renderTable(rows, budget){
+  const enr = rows.map(r=>({...r,
+    avail:r.budget-r.actual,
+    attain:r.budget? r.actual/r.budget : (r.actual>0?Infinity:0),
+    proj:r.actual/PACE }));
+  enr.sort((a,b)=>{
+    let av=a[sortK], bv=b[sortK];
+    if(sortK==='label'||sortK==='block'||sortK==='cat'||sortK==='code'){ av=(''+av).toLowerCase(); bv=(''+bv).toLowerCase(); return sortDir*(av<bv?-1:av>bv?1:0);}
+    return sortDir*((av||0)-(bv||0));
+  });
+  const show = tableTop>0 ? enr.slice(0,tableTop) : enr;
+  document.querySelector('#lineTable tbody').innerHTML = show.length ? show.map(r=>{
+    const over=r.attain>1.001, lag=isFinite(r.attain)&&r.attain<PACE-0.15;
+    const col = over?'var(--red)':lag?'var(--accent)':'var(--teal)';
+    const attp = isFinite(r.attain)? Math.min(r.attain*100,100):100;
+    const attTxt = isFinite(r.attain)? pct0(r.attain):'—';
+    return `<tr>
+      <td><div class="lbl">${r.label}</div>${r.detail?`<div class="det">${r.detail}</div>`:''}</td>
+      <td class="mono" style="font-size:11px;color:var(--slate)">${r.code&&r.code!=='none'?`<span class="cclink" data-cc="${r.code}">${r.code}</span>`:(r.code||'—')}</td>
+      <td><span class="bchip">${r.block.replace(' Funding','')}</span></td>
+      <td style="font-size:11.5px;color:var(--slate)">${r.cat}</td>
+      <td class="r">${fmt0(r.budget)}</td>
+      <td class="r">${fmt0(r.actual)}</td>
+      <td class="r" style="color:${r.avail<0?'var(--red)':'var(--slate)'}">${fmt0(r.avail)}</td>
+      <td class="r"><span class="miniatt"><i style="width:${attp}%;background:${col}"></i></span>${attTxt}</td>
+      <td class="r">${fmt0(r.proj)}</td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="empty">No budget lines in this filter.</td></tr>';
+  const shown = show.length, tot = enr.length;
+  document.getElementById('lineTake').innerHTML =
+    `Showing <b>${shown}</b> of ${tot} budget lines. Across the current filter, projected full-year outlay is <b>${fmtM(enr.reduce((s,r)=>s+r.proj,0))}</b> on a level run-rate versus a <b>${fmtM(budget)}</b> budget.`;
+}
+
+document.querySelectorAll('#lineTable th').forEach(th=>{
+  th.onclick=()=>{ const k=th.dataset.k; if(sortK===k) sortDir*=-1; else {sortK=k; sortDir=(k==='label'||k==='block'||k==='cat'||k==='code')?1:-1;} render(); };
+});
+document.querySelectorAll('.tbtns .pill').forEach(p=>{
+  p.onclick=()=>{ document.querySelectorAll('.tbtns .pill').forEach(x=>x.classList.remove('on')); p.classList.add('on'); tableTop=+p.dataset.top; render(); };
+});
+/* click a cost-center code in the table to drill into it */
+document.querySelector('#lineTable tbody').addEventListener('click', e=>{
+  const s=e.target.closest('.cclink'); if(!s) return;
+  selCC = s.dataset.cc; ccSelect.value = selCC; render();
+});
+
+syncBlk(); syncCat(); render();
+document.getElementById('ts').textContent='Generated '+new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+</script>
+</body>
+</html>
